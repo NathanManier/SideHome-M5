@@ -75,7 +75,6 @@ jobs:
       - name: Test and assemble with no signing credentials
         working-directory: android
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
           ./gradlew --no-daemon -Pm5Build="$GITHUB_RUN_NUMBER" :app:testDebugUnitTest :app:assembleRelease
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -112,7 +111,6 @@ jobs:
           path: staging
       - name: Verify package and version
         run: |
-          sdkmanager 'build-tools;36.0.0'
           pkg=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging staging/app-release-unsigned.apk | sed -n '1p')
           [[ "$pkg" == "package: name='fi.palonkorpi.sidehome.m5' versionCode='$((100000+GITHUB_RUN_NUMBER))' versionName='$VERSION'"* ]]
       - id: sign
