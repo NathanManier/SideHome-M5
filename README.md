@@ -1,3 +1,12 @@
+# SideHome M5 for the TIQ Mini M5
+
+[Installation and keypad guide](m5/README.md) · [M5 releases](https://github.com/NathanManier/SideHome-M5/releases) · [Build and update checks](https://github.com/NathanManier/SideHome-M5/actions/workflows/m5.yml)
+
+This independent Android launcher fork adds a TIQ keypad profile and a compact layout. It tracks stable releases of [side-suite/SideHome](https://github.com/side-suite/SideHome). Use the M5 guide above for installation and updates. Physical M5 testing is still needed.
+
+<details>
+<summary>Original SideHome documentation and credits for the Sidephone SP-01</summary>
+
 <p align="center">
   <img src="assets/banner.png" alt="SideHome — a calm, ambient launcher for the Sidephone SP-01" width="820">
 </p>
@@ -358,3 +367,5 @@ Any amount is genuinely appreciated. Thank you. 💛
   [SideCall](https://github.com/side-suite/SideCall) (call guard).
 - Weather by [Open-Meteo](https://open-meteo.com); icons from the [Iconoir](https://iconoir.com) set
   (MIT License); the [Inter](https://rsms.me/inter/) typeface.
+
+</details>
