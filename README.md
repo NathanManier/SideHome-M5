@@ -4,6 +4,14 @@
 
 This independent Android launcher fork adds a TIQ keypad profile and a compact layout. It tracks stable releases of [side-suite/SideHome](https://github.com/side-suite/SideHome). Use the M5 guide above for installation and updates. Physical M5 testing is still needed.
 
+## Try it on the M5
+
+**For everyday use**, install a signed [M5 release](https://github.com/NathanManier/SideHome-M5/releases) through Obtainium. If no release appears, signing is still pending. [Follow the update guide](m5/README.md#install-and-get-updates).
+
+**For testing**, open the latest successful [Android 13 check](https://github.com/NathanManier/SideHome-M5/actions/workflows/m5-emulator.yml) while signed into GitHub. Download **SideHome-M5-preview** under **Artifacts**, unzip it, and open `app-debug.apk` on the phone. Press Home and try the launcher. Keep the original Home app available in Android settings. The preview expires on GitHub after 30 days and uses a separate debug package. It will not update into the signed app. A new test run creates another preview that may require uninstalling the old preview first.
+
+**Quick check** — Press **0** to open apps, use **↑ / ↓** and **OK** to select, and **Back** to return. Add favorites and try their number shortcuts. Stock Android 13 is enough.
+
 <details>
 <summary>Original SideHome documentation and credits for the Sidephone SP-01</summary>
 
