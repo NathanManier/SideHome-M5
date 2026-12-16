@@ -155,6 +155,7 @@ fun GlanceWeather(fg: Color, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(GlanceLineMetrics.IconTextGap))
         Text(
             text = temp,
+            maxLines = 1,
             color = fg,
             fontSize = HomeMetrics.DateSp.sp,
             fontWeight = FontWeight.Normal,

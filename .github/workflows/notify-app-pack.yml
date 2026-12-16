@@ -13,6 +13,7 @@ on:
 
 jobs:
   notify:
+    if: github.repository == 'side-suite/SideHome'
     runs-on: ubuntu-latest
     steps:
       - name: Ask the pack to rebuild

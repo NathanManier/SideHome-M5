@@ -16,6 +16,8 @@ data class KeyProfile(
     val label: String,
     /** keycode → intent, consulted only when no text field is focused (the all-nav modality). */
     val bindings: Map<Int, KeyIntent>,
+    /** The SP-01 tiles share a table. Other phones can leave different keys to their IME. */
+    val typingBindings: Map<Int, KeyIntent> = RESERVED_WHILE_TYPING,
 )
 
 /**
@@ -162,10 +164,10 @@ object KeyProfiles {
     val T9 = T9_PROFILE
     val UNIFIED = UNIFIED_PROFILE
 
-    /** Every selectable profile — the unified default first, the per-tile tables after it. */
-    val ALL = listOf(UNIFIED, QWERTY, T9, SUNDIAL)
+    val TIQ_M5 = TIQ_M5_PROFILE
+    val ALL = listOf(TIQ_M5, UNIFIED, QWERTY, T9, SUNDIAL)
 
-    val DEFAULT = UNIFIED
+    val DEFAULT = TIQ_M5
 
     fun byId(id: String): KeyProfile? = ALL.firstOrNull { it.id == id }
 }

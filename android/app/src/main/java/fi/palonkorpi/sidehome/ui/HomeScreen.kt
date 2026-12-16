@@ -2,7 +2,6 @@ package fi.palonkorpi.sidehome.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.Settings
@@ -18,6 +17,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -994,10 +995,9 @@ fun SideHomeApp(
     // settles on becomes the shipped default and the toggle graduates or is deleted. NOT the
     // keycode→intent map — that's the profile's job.
     var keyNavConfig by remember { mutableStateOf(KeyNavConfig.DEFAULT) }
-    // A hardware keypad is attached (the same signal the drawer auto-focus keys off, SID-21). Gates
-    // the faint direct-index position numbers (1–N) so a virtual-only device shows none.
-    val hardwareKeys = configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
-        configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+    // The M5's built-in pad may be reported as 12-key or hidden. Its number shortcuts follow
+    // the actual navigation setting even when Android reports no QWERTY keyboard.
+    val hardwareKeys = keyNavEnabled
     // The favourite cursor, and whether it should show. Hidden until the first key move so the
     // touch-first home is unchanged until someone actually navigates by key.
     var homeCursor by remember { mutableIntStateOf(0) }
@@ -1252,7 +1252,16 @@ fun SideHomeApp(
         photoRebaking = false
     }
 
+    val bars = WindowInsets.systemBars
+    val homeLayout = HomeLayout(
+        width = containerW / density.density,
+        height = containerH / density.density,
+        statusBar = bars.getTop(density) / density.density,
+        navigationBar = bars.getBottom(density) / density.density,
+        fontScale = density.fontScale,
+    )
     CompositionLocalProvider(
+        LocalHomeLayout provides homeLayout,
         LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Inter),
         LocalIndication provides NoIndication,
     ) {

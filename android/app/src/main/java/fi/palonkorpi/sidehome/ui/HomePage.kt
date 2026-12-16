@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +36,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle as UiTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -59,6 +63,14 @@ import java.util.Locale
  * Split out of `HomeScreen.kt`, which keeps the scaffold that hosts this.
  */
 
+internal val LocalHomeLayout = compositionLocalOf { HomeLayout(480f, 640f, 0f, 0f, 1f) }
+
+// Convert with the platform's font scaling curve, including non-linear scaling on Android 14.
+// Only cap text that has to fit a fixed-height slot on the four-shortcut home.
+@Composable
+private fun boundedSp(size: Float, maxDp: Float): Float =
+    minOf(size, with(LocalDensity.current) { maxDp.dp.toSp().value })
+
 /**
  * The home block's geometry, in one place. A picker tile's mock is a *geometric* replica of this
  * — every value below times [TILE_WIDTH_FRACTION], the same factor the host zooms the scene by —
@@ -68,19 +80,20 @@ import java.util.Locale
  * real date, no second render — the same skeleton at the same scale.
  */
 internal object HomeMetrics {
-    val PadStart = 32.dp
-    val PadEnd = 28.dp
-    val PadTop = 40.dp
-    val PadBottom = 44.dp
-    const val ClockSp = 78f
-    const val DateSp = 17f
-    val ClockDateGap = 10.dp
-    val DateRowsGap = 22.dp
-    val RowIcon = 25.dp
-    val RowGap = 16.dp
-    val RowPadH = 8.dp
-    val RowPadV = 9.dp
-    const val RowLabelSp = 19f
+    private val layout @Composable get() = LocalHomeLayout.current
+    val PadStart @Composable get() = if (layout.compact) 14.dp else 32.dp
+    val PadEnd @Composable get() = if (layout.compact) 14.dp else 28.dp
+    val PadTop @Composable get() = if (layout.compact) layout.top.dp else 40.dp
+    val PadBottom @Composable get() = if (layout.compact) layout.bottom.dp else 44.dp
+    val ClockSp @Composable get() = if (layout.compact) boundedSp(78f, layout.clockLimit) else 78f
+    val DateSp @Composable get() = if (layout.compact) boundedSp(14f, 17f) else 17f
+    val ClockDateGap @Composable get() = if (layout.compact) 0.dp else 10.dp
+    val DateRowsGap @Composable get() = if (layout.compact) layout.dateGap.dp else 22.dp
+    val RowIcon @Composable get() = if (layout.compact) 20.dp else 25.dp
+    val RowGap @Composable get() = if (layout.compact) 9.dp else 16.dp
+    val RowPadH @Composable get() = if (layout.compact) 4.dp else 8.dp
+    val RowPadV @Composable get() = if (layout.compact) (layout.row.dp - RowIcon) / 2 else 9.dp
+    val RowLabelSp @Composable get() = if (layout.compact) boundedSp(16f, layout.labelLimit) else 19f
 
     /** The home caps at 4 items (DECISIONS), so a full mock is four rows. */
     const val MockRows = 4
@@ -150,10 +163,12 @@ internal fun HomePage(
     modifier: Modifier = Modifier,
     attachDrag: Boolean = true,
 ) {
+    val layout = LocalHomeLayout.current
+    val dateStyle = if (layout.compact) TextStyle.SHORT else TextStyle.FULL
     val timeStr = formatClock(clock.hour, clock.minute, clockFormat)
-    val dow = clock.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val dow = clock.dayOfWeek.getDisplayName(dateStyle, Locale.getDefault())
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-    val month = clock.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val month = clock.month.getDisplayName(dateStyle, Locale.getDefault())
     val dateStr = "$dow, ${clock.dayOfMonth} $month"
 
     // Notification dots (SID-46). Read from the process-wide badge source rather than threaded down
@@ -240,6 +255,7 @@ internal fun HomePage(
                 ) {
                     Text(
                         text = timeMain,
+                        maxLines = 1,
                         color = fg,
                         fontSize = HomeMetrics.ClockSp.sp,
                         fontWeight = FontWeight.Light,
@@ -249,6 +265,7 @@ internal fun HomePage(
                     if (meridiem.isNotEmpty()) {
                         Text(
                             text = meridiem,
+                            maxLines = 1,
                             color = fg,
                             fontSize = (HomeMetrics.ClockSp * 0.32f).sp,
                             fontWeight = FontWeight.Normal,
@@ -266,10 +283,14 @@ internal fun HomePage(
                 // there's nothing to show, so a no-weather home is exactly the date row of before.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.then(rememberStaggeredEnter(index = 1, leadMs = lead)),
+                    modifier = Modifier.then(rememberStaggeredEnter(index = 1, leadMs = lead))
+                        .then(if (layout.compact) Modifier.height(layout.date.dp) else Modifier),
                 ) {
                     Text(
                         text = dateStr,
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = fg,
                         fontSize = HomeMetrics.DateSp.sp,
                         fontWeight = FontWeight.Normal,
@@ -334,15 +355,16 @@ internal fun HomePage(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 10.dp)
+                .padding(bottom = (layout.navigationBar + if (layout.compact) 2f else 10f).dp)
+                .then(if (layout.compact) Modifier.height(36.dp) else Modifier)
                 .clip(RoundedCornerShape(999.dp))
                 .clickable { onOpenDrawer() }
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = if (layout.compact) 0.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LineIcon(glyph = "search", color = fg, size = 16.dp, strokeWidthUnits = 1.7f)
             Spacer(Modifier.width(8.dp))
-            Text(text = "apps", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.02.em)
+            Text(text = "apps", color = fg, fontSize = boundedSp(13f, 20f).sp, fontWeight = FontWeight.Medium, letterSpacing = 0.02.em)
         }
     }
 }
@@ -370,6 +392,7 @@ private fun HomeRow(
     // The strip anchors its Y beside the row that raised it, and the drop layer hit-tests against
     // it, so the row reports where it sits (root coords — both are siblings at the top of the scene).
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    val layout = LocalHomeLayout.current
     Row(
         modifier = Modifier
             .then(enter)
@@ -401,7 +424,10 @@ private fun HomeRow(
                 onDrag = { p -> onDrag(bounds.topLeft + p) },
                 onDrop = onDrop,
             )
-            .padding(horizontal = HomeMetrics.RowPadH, vertical = HomeMetrics.RowPadV),
+            .then(
+                if (layout.compact) Modifier.height(layout.row.dp).padding(horizontal = HomeMetrics.RowPadH)
+                else Modifier.padding(horizontal = HomeMetrics.RowPadH, vertical = HomeMetrics.RowPadV),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The icon leads, so its left edge lines up with the clock and date above it rather than
@@ -411,6 +437,9 @@ private fun HomeRow(
         Spacer(Modifier.width(HomeMetrics.RowGap))
         Text(
             text = label,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = fg,
             fontSize = HomeMetrics.RowLabelSp.sp,
             style = if (halo != null) {
@@ -424,7 +453,7 @@ private fun HomeRow(
             Text(
                 text = "$indexBadge",
                 color = fg.copy(alpha = 0.38f),
-                fontSize = 13.sp,
+                fontSize = boundedSp(13f, layout.labelLimit).sp,
             )
         }
         if (chevron) {

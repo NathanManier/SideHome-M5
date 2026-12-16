@@ -21,7 +21,7 @@ sealed interface KeyDispatch {
  *
  *  1. **key-nav OFF** → everything passes through. The global toggle (SID-89) must never fight an
  *     external Key Mapper app, so OFF is a true no-op, not a swallow.
- *  2. **a text field is focused** → only the uniform reserved set ([RESERVED_WHILE_TYPING]) becomes
+ *  2. **a text field is focused** → only the profile's reserved set ([KeyProfile.typingBindings]) becomes
  *     intents; every other key passes through to type (SID-85).
  *  3. **nothing focused** → the active [profile] maps the key to an intent; an unmapped key passes
  *     through, so volume/power/media and anything the launcher doesn't claim keep working.
@@ -35,7 +35,7 @@ fun decideKeyDispatch(
     profile: KeyProfile,
 ): KeyDispatch {
     if (!navEnabled) return KeyDispatch.PassThrough
-    val table = if (textFieldFocused) RESERVED_WHILE_TYPING else profile.bindings
+    val table = if (textFieldFocused) profile.typingBindings else profile.bindings
     val intent = table[keyCode] ?: return KeyDispatch.PassThrough
     return KeyDispatch.Handle(intent)
 }

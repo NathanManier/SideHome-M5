@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +58,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PlatformImeOptions
 import androidx.compose.ui.unit.dp
@@ -209,7 +211,8 @@ fun Drawer(
     // devices never auto-focus (the keyboard would cover the list on open). This is a typing policy,
     // not a nav one, so it holds whether or not key-nav is enabled.
     val configuration = LocalConfiguration.current
-    val hardwareKeys = configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
+    val hardwareKeys = (configuration.keyboard == Configuration.KEYBOARD_QWERTY ||
+        configuration.keyboard == Configuration.KEYBOARD_12KEY) &&
         configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
     // SID-182: the list-first pref gates search-first entirely — with it off the list opens quiet
     // (no focus, no IME) and *typing does nothing*: an unfocused field receives no letters, and the
@@ -217,9 +220,9 @@ fun Drawer(
     // Search is then a place you walk to — the pill is a key-nav target (below) — or tap.
     val autoFocus = hardwareKeys && searchFirst &&
         if (grouped) config.searchAutoFocusGallery else config.searchAutoFocusList
-    // The App Gallery's browse affordances — the marked bubble/member and the D-pad hint — need both a
-    // hardware tile to drive them and key-nav on; a virtual-only device shows neither (SID-96).
-    val galleryKeyNav = keyNavEnabled && hardwareKeys
+    // A hidden keyboard should suppress automatic IME focus, but the M5 D-pad is still usable.
+    val galleryKeyNav = keyNavEnabled
+    val compact = LocalHomeLayout.current.compact
 
     // Focus — and therefore SideType's candidate bar — only once the pane is actually open, not the
     // instant a drag reveals the warmed drawer. Booting the IME mid-gesture janked the open on the
@@ -434,8 +437,10 @@ fun Drawer(
                 // hid behind it. imePadding collapses to nothing when the IME is down.
                 .imePadding()
                 .nestedScroll(pullToDismiss)
-                .padding(top = 36.dp)
-                .padding(start = 28.dp, end = 18.dp, bottom = 12.dp)
+                .then(
+                    if (compact) Modifier.systemBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp)
+                    else Modifier.padding(start = 28.dp, end = 18.dp, top = 36.dp, bottom = 12.dp),
+                )
                 .pointerInput(Unit) {
                     var acc = 0f
                     detectVerticalDragGestures(
@@ -472,7 +477,7 @@ fun Drawer(
             // holds the query; the active IME disambiguates the compact tile's key pairs. Live
             // narrowing follows composing text — onValueChange fires on composition, not just on
             // commit — so the list filters as you type, before you accept a candidate.
-            val placeholder = if (autoFocus) "Type to search" else "Tap to search"
+            val placeholder = if (compact) "Search" else if (autoFocus) "Type to search" else "Tap to search"
             // The mode toggle rides the search line (SPEC §2b), so the field takes the remaining
             // width rather than the full row. Field and toggle are matching translucent-fg pills, so
             // the search line reads as one set of controls rather than an underlined field beside a box.
@@ -500,11 +505,11 @@ fun Drawer(
                     // The pill brightens to the rows' own selection fill while it is the key-nav
                     // target (SID-182) — same vocabulary, one extra stop on the walk.
                     .background(fg.copy(alpha = if (keyNavActive && pillSelected) 0.12f else 0.07f))
-                    .padding(vertical = 10.dp, horizontal = 12.dp),
+                    .padding(vertical = if (compact) 6.dp else 10.dp, horizontal = if (compact) 8.dp else 12.dp),
                 decorationBox = { innerTextField ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LineIcon(glyph = "search", color = fg.copy(alpha = 0.85f), size = 22.dp, strokeWidthUnits = 1.7f)
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(if (compact) 6.dp else 12.dp))
                         Box(Modifier.weight(1f)) {
                             if (query.isEmpty()) {
                                 // One line, no wrap: on a narrow field "Type to search" used to wrap
@@ -745,6 +750,8 @@ private fun DrawerAppRow(
         Text(
             text = app.label,
             color = fg,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             fontSize = 18.sp,
             modifier = Modifier.weight(1f),
         )
