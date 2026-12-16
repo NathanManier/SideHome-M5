@@ -36,3 +36,10 @@ jobs:
           name: android-13-screens
           path: smoke-output/
           if-no-files-found: ignore
+      - name: Save the tested preview separately from release builds
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: SideHome-M5-preview
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
